@@ -8,7 +8,7 @@ namespace backend.Data
     {
         public static async Task Initialize(ApplicationDbContext context, IConfiguration config)
         {
-            // RESET: deletes table data for re-seed on next run
+            // RESET: deletes all data for re-seed on next app startup
             //await context.Orders.ExecuteDeleteAsync();
             //await context.Products.ExecuteDeleteAsync();
             //await context.Categories.ExecuteDeleteAsync();
@@ -197,10 +197,7 @@ namespace backend.Data
                 Username = "demo",
                 Role = UserRole.Demo,
             };
-            demoUser.PasswordHash = passwordHasher.HashPassword(
-                demoUser,
-                "demodemo"
-            );
+            demoUser.PasswordHash = passwordHasher.HashPassword(demoUser, "demodemo");
 
             var users = new List<User> { adminUser, defaultUser, demoUser };
             context.Users.AddRange(users);

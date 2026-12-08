@@ -17,7 +17,9 @@ namespace backend.Services
 
         public async Task MarkOrderPaidAsync(string sessionId)
         {
-            var order = await _context.Orders.FirstOrDefaultAsync(o => o.StripeSessionId == sessionId);
+            var order = await _context.Orders.FirstOrDefaultAsync(o =>
+                o.StripeSessionId == sessionId
+            );
             if (order != null && order.Status == OrderStatus.Pending)
             {
                 order.Status = OrderStatus.Paid;
@@ -28,13 +30,17 @@ namespace backend.Services
 
         public async Task CancelExpiredOrderAsync(string sessionId)
         {
-            var order = await _context.Orders.Include(o => o.Items).FirstOrDefaultAsync(o => o.StripeSessionId == sessionId);
+            var order = await _context
+                .Orders.Include(o => o.Items)
+                .FirstOrDefaultAsync(o => o.StripeSessionId == sessionId);
             if (order != null && order.Status == OrderStatus.Pending)
             {
                 await using var transaction = await _context.Database.BeginTransactionAsync();
 
-                int rowsAffected = await _context.Orders.Where(
-                    o => o.StripeSessionId == sessionId && o.Status == OrderStatus.Pending)
+                int rowsAffected = await _context
+                    .Orders.Where(o =>
+                        o.StripeSessionId == sessionId && o.Status == OrderStatus.Pending
+                    )
                     .ExecuteUpdateAsync(s => s.SetProperty(o => o.Status, OrderStatus.Cancelled));
 
                 if (rowsAffected == 0)
@@ -45,8 +51,11 @@ namespace backend.Services
 
                 foreach (var item in order.Items)
                 {
-                    await _context.Products.Where(p => p.Id == item.ProductId)
-                        .ExecuteUpdateAsync(s => s.SetProperty(p => p.Stock, p => p.Stock + item.Quantity));
+                    await _context
+                        .Products.Where(p => p.Id == item.ProductId)
+                        .ExecuteUpdateAsync(s =>
+                            s.SetProperty(p => p.Stock, p => p.Stock + item.Quantity)
+                        );
                 }
 
                 await transaction.CommitAsync();

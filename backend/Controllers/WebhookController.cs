@@ -12,10 +12,7 @@ namespace backend.Controllers
         private readonly IConfiguration _config;
         private readonly IOrderService _orderService;
 
-        public WebhookController(
-            IConfiguration config,
-            IOrderService orderService
-        )
+        public WebhookController(IConfiguration config, IOrderService orderService)
         {
             _config = config;
             _orderService = orderService;

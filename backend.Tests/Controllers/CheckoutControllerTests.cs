@@ -1,33 +1,27 @@
 ﻿using System.Security.Claims;
 using backend.Controllers;
-using backend.Data;
 using backend.Models;
 using backend.Services;
+using backend.Tests.Helpers;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Moq;
-using Newtonsoft.Json.Linq;
 using Stripe.Checkout;
 
 namespace backend.Tests.Controllers
 {
-    public class CheckoutControllerTests
+    public class CheckoutControllerTests : SqliteTestBase
     {
         private const int TestUserId = 1;
         private readonly CheckoutController _controller;
         private readonly ICartService _cartService;
         private readonly IConfiguration _config;
-        private readonly ApplicationDbContext _context;
         private readonly Mock<SessionService> _mockSessionService;
 
         public CheckoutControllerTests()
         {
-            var options = new DbContextOptionsBuilder<ApplicationDbContext>()
-                .UseInMemoryDatabase(Guid.NewGuid().ToString())
-                .Options;
-            _context = new ApplicationDbContext(options);
             _cartService = new CartService(_context);
             _config = new ConfigurationBuilder().Build();
             _mockSessionService = new Mock<SessionService>();
@@ -80,6 +74,15 @@ namespace backend.Tests.Controllers
                     Stock = 1,
                 }
             );
+            _context.Users.Add(
+                new User { 
+                    Id = TestUserId,
+                    Email = "test@test.com",
+                    Username = "testuser", 
+                    PasswordHash = "password",
+                    Role = UserRole.User,
+                }
+            );
             _context.CartItems.Add(
                 new CartItem
                 {
@@ -108,6 +111,16 @@ namespace backend.Tests.Controllers
                     Description = "",
                     CategoryId = 1,
                     Stock = 5,
+                }
+            );
+            _context.Users.Add(
+                new User
+                {
+                    Id = TestUserId,
+                    Email = "test@test.com",
+                    Username = "testuser",
+                    PasswordHash = "password",
+                    Role = UserRole.User,
                 }
             );
             _context.CartItems.Add(

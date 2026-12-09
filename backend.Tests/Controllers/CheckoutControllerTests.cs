@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Moq;
+using Stripe;
 using Stripe.Checkout;
 
 namespace backend.Tests.Controllers
@@ -64,7 +65,7 @@ namespace backend.Tests.Controllers
         {
             _context.Categories.Add(new Category { Id = 1, Name = "Category" });
             _context.Products.Add(
-                new Product
+                new Models.Product
                 {
                     Id = 1,
                     Title = "Product",
@@ -75,10 +76,11 @@ namespace backend.Tests.Controllers
                 }
             );
             _context.Users.Add(
-                new User { 
+                new User
+                {
                     Id = TestUserId,
                     Email = "test@test.com",
-                    Username = "testuser", 
+                    Username = "testuser",
                     PasswordHash = "password",
                     Role = UserRole.User,
                 }
@@ -94,16 +96,134 @@ namespace backend.Tests.Controllers
             await _context.SaveChangesAsync();
 
             var result = await _controller.CreateCheckoutSession();
+            var product = await _context
+                .Products.AsNoTracking()
+                .FirstOrDefaultAsync(p => p.Id == 1);
 
+            Assert.NotNull(product);
+            Assert.Equal(1, product.Stock);
             Assert.IsType<BadRequestObjectResult>(result);
         }
 
         [Fact]
-        public async Task CreateCheckoutSession_HappyPath()
+        public async Task CreateCheckoutSession_SecondItemOutOfStock_RollsBackFirstItem()
         {
             _context.Categories.Add(new Category { Id = 1, Name = "Category" });
             _context.Products.Add(
-                new Product
+                new Models.Product
+                {
+                    Id = 1,
+                    Title = "Product",
+                    Price = 10m,
+                    Description = "",
+                    CategoryId = 1,
+                    Stock = 5,
+                }
+            );
+            _context.Products.Add(
+                new Models.Product
+                {
+                    Id = 2,
+                    Title = "Product 2",
+                    Price = 15m,
+                    Description = "",
+                    CategoryId = 1,
+                    Stock = 0,
+                }
+            );
+            _context.Users.Add(
+                new User
+                {
+                    Id = TestUserId,
+                    Email = "test@test.com",
+                    Username = "testuser",
+                    PasswordHash = "password",
+                    Role = UserRole.User,
+                }
+            );
+            _context.CartItems.Add(
+                new CartItem
+                {
+                    UserId = TestUserId,
+                    ProductId = 1,
+                    Quantity = 3,
+                }
+            );
+            _context.CartItems.Add(
+                new CartItem
+                {
+                    UserId = TestUserId,
+                    ProductId = 2,
+                    Quantity = 1,
+                }
+            );
+            await _context.SaveChangesAsync();
+
+            var result = await _controller.CreateCheckoutSession();
+            var product1 = await _context
+                .Products.AsNoTracking()
+                .FirstOrDefaultAsync(p => p.Id == 1);
+
+            Assert.NotNull(product1);
+            Assert.Equal(5, product1.Stock);
+            Assert.IsType<BadRequestObjectResult>(result);
+        }
+
+        [Fact]
+        public async Task CreateCheckoutSession_StripeFailure_RollsBackStock()
+        {
+            _context.Categories.Add(new Category { Id = 1, Name = "Category" });
+            _context.Products.Add(
+                new Models.Product
+                {
+                    Id = 1,
+                    Title = "Product",
+                    Price = 10m,
+                    Description = "",
+                    CategoryId = 1,
+                    Stock = 5,
+                }
+            );
+            _context.Users.Add(
+                new User
+                {
+                    Id = TestUserId,
+                    Email = "test@test.com",
+                    Username = "testuser",
+                    PasswordHash = "password",
+                    Role = UserRole.User,
+                }
+            );
+            _context.CartItems.Add(
+                new CartItem
+                {
+                    UserId = TestUserId,
+                    ProductId = 1,
+                    Quantity = 3,
+                }
+            );
+            await _context.SaveChangesAsync();
+
+            _mockSessionService
+                .Setup(s => s.CreateAsync(It.IsAny<SessionCreateOptions>(), null, default))
+                .ThrowsAsync(new StripeException("Stripe API error"));
+
+            await Assert.ThrowsAsync<StripeException>(() => _controller.CreateCheckoutSession());
+            var product = await _context
+                .Products.AsNoTracking()
+                .FirstOrDefaultAsync(p => p.Id == 1);
+            Assert.NotNull(product);
+            Assert.Equal(5, product.Stock);
+            var order = await _context.Orders.FirstOrDefaultAsync(o => o.UserId == TestUserId);
+            Assert.Null(order);
+        }
+
+        [Fact]
+        public async Task CreateCheckoutSession_ValidCart_ReserveStockAndCreateOrder()
+        {
+            _context.Categories.Add(new Category { Id = 1, Name = "Category" });
+            _context.Products.Add(
+                new Models.Product
                 {
                     Id = 1,
                     Title = "Product",
@@ -147,7 +267,13 @@ namespace backend.Tests.Controllers
             var order = await _context.Orders.FirstOrDefaultAsync(o => o.UserId == TestUserId);
 
             var value = Assert.IsType<OkObjectResult>(result).Value;
+            Assert.NotNull(value);
             var url = value.GetType().GetProperty("url")?.GetValue(value) as string;
+            var product = await _context
+                .Products.AsNoTracking()
+                .FirstOrDefaultAsync(p => p.Id == 1);
+            Assert.NotNull(product);
+            Assert.Equal(2, product.Stock);
             Assert.Equal(session.Url, url);
             Assert.NotNull(order);
             Assert.Equal(session.Id, order.StripeSessionId);

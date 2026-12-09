@@ -8,6 +8,7 @@ namespace backend.Tests.Helpers
     {
         protected readonly SqliteConnection _connection;
         protected readonly ApplicationDbContext _context;
+
         public SqliteTestBase()
         {
             _connection = new SqliteConnection("DataSource=:memory:");
@@ -18,6 +19,7 @@ namespace backend.Tests.Helpers
             _context = new ApplicationDbContext(options);
             _context.Database.EnsureCreated();
         }
+
         public void Dispose()
         {
             _context.Dispose();

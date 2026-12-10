@@ -4,6 +4,7 @@ using backend.Models;
 using backend.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Stripe.Checkout;
 
 namespace backend.Controllers
@@ -36,6 +37,7 @@ namespace backend.Controllers
         {
             var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier));
             var cart = await _cartService.GetCartAsync(userId);
+            await using var transaction = await _context.Database.BeginTransactionAsync();
 
             if (cart.Items.Count == 0)
             {
@@ -44,8 +46,13 @@ namespace backend.Controllers
 
             foreach (var item in cart.Items)
             {
-                var product = await _context.Products.FindAsync(item.ProductId);
-                if (product == null || product.Stock < item.Quantity)
+                int rows = await _context
+                    .Products.Where(p => p.Id == item.ProductId && p.Stock >= item.Quantity)
+                    .ExecuteUpdateAsync(s =>
+                        s.SetProperty(p => p.Stock, p => p.Stock - item.Quantity)
+                    );
+
+                if (rows == 0)
                 {
                     return BadRequest(
                         $"'{item.ProductTitle}' is out of stock or has insufficient quantity."
@@ -76,6 +83,10 @@ namespace backend.Controllers
 
             var options = new SessionCreateOptions
             {
+                Mode = "payment",
+                SuccessUrl = $"{_configuration["Frontend:BaseUrl"]}/success?order_id={order.Id}",
+                CancelUrl = $"{_configuration["Frontend:BaseUrl"]}/cart",
+                ExpiresAt = DateTime.UtcNow.AddHours(1),
                 PaymentMethodTypes = new List<string> { "card" },
                 LineItems = cart
                     .Items.Select(item => new SessionLineItemOptions
@@ -92,16 +103,12 @@ namespace backend.Controllers
                         Quantity = item.Quantity,
                     })
                     .ToList(),
-                Mode = "payment",
-                SuccessUrl = $"{_configuration["Frontend:BaseUrl"]}/success?order_id={order.Id}",
-                CancelUrl = $"{_configuration["Frontend:BaseUrl"]}/cart",
             };
 
             Session session = await _sessionService.CreateAsync(options);
-
             order.StripeSessionId = session.Id;
             await _context.SaveChangesAsync();
-
+            await transaction.CommitAsync();
             return Ok(new { url = session.Url });
         }
     }

@@ -1,8 +1,6 @@
 ﻿using backend.Data;
-using backend.Models;
 using backend.Services;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using Stripe;
 
 namespace backend.Controllers
@@ -11,19 +9,13 @@ namespace backend.Controllers
     [ApiController]
     public class WebhookController : ControllerBase
     {
-        private readonly ApplicationDbContext _context;
         private readonly IConfiguration _config;
-        private readonly ICartService _cartService;
+        private readonly IOrderService _orderService;
 
-        public WebhookController(
-            ApplicationDbContext context,
-            IConfiguration config,
-            ICartService cartService
-        )
+        public WebhookController(IConfiguration config, IOrderService orderService)
         {
-            _context = context;
             _config = config;
-            _cartService = cartService;
+            _orderService = orderService;
         }
 
         [HttpPost]
@@ -46,27 +38,20 @@ namespace backend.Controllers
                 return BadRequest();
             }
 
-            if (stripeEvent.Type == EventTypes.CheckoutSessionCompleted)
+            switch (stripeEvent.Type)
             {
-                var session = stripeEvent.Data.Object as Stripe.Checkout.Session;
-                var order = await _context
-                    .Orders.Include(o => o.Items)
-                    .FirstOrDefaultAsync(o => o.StripeSessionId == session.Id);
+                case EventTypes.CheckoutSessionCompleted:
+                    var session = stripeEvent.Data.Object as Stripe.Checkout.Session;
+                    await _orderService.MarkOrderPaidAsync(session.Id);
+                    break;
 
-                if (order != null && order.Status != OrderStatus.Paid)
-                {
-                    foreach (var item in order.Items)
-                    {
-                        var product = await _context.Products.FindAsync(item.ProductId);
-                        if (product != null)
-                        {
-                            product.Stock -= item.Quantity;
-                        }
-                    }
-                    order.Status = OrderStatus.Paid;
-                    await _cartService.ClearCartAsync(order.UserId);
-                    await _context.SaveChangesAsync();
-                }
+                case EventTypes.CheckoutSessionExpired:
+                    var expiredSession = stripeEvent.Data.Object as Stripe.Checkout.Session;
+                    await _orderService.CancelExpiredOrderAsync(expiredSession.Id);
+                    break;
+
+                default:
+                    break;
             }
 
             return Ok();

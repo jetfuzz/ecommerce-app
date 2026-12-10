@@ -63,28 +63,8 @@ namespace backend.Tests.Controllers
         [Fact]
         public async Task CreateCheckoutSession_InsufficientStock_ReturnsBadRequest()
         {
-            _context.Categories.Add(new Category { Id = 1, Name = "Category" });
-            _context.Products.Add(
-                new Models.Product
-                {
-                    Id = 1,
-                    Title = "Product",
-                    Price = 10m,
-                    Description = "",
-                    CategoryId = 1,
-                    Stock = 1,
-                }
-            );
-            _context.Users.Add(
-                new User
-                {
-                    Id = TestUserId,
-                    Email = "test@test.com",
-                    Username = "testuser",
-                    PasswordHash = "password",
-                    Role = UserRole.User,
-                }
-            );
+            int productStock = 1;
+            await SeedProductAndUserAsync(productStock);
             _context.CartItems.Add(
                 new CartItem
                 {
@@ -108,18 +88,7 @@ namespace backend.Tests.Controllers
         [Fact]
         public async Task CreateCheckoutSession_SecondItemOutOfStock_RollsBackFirstItem()
         {
-            _context.Categories.Add(new Category { Id = 1, Name = "Category" });
-            _context.Products.Add(
-                new Models.Product
-                {
-                    Id = 1,
-                    Title = "Product",
-                    Price = 10m,
-                    Description = "",
-                    CategoryId = 1,
-                    Stock = 5,
-                }
-            );
+            await SeedProductAndUserAsync();
             _context.Products.Add(
                 new Models.Product
                 {
@@ -129,16 +98,6 @@ namespace backend.Tests.Controllers
                     Description = "",
                     CategoryId = 1,
                     Stock = 0,
-                }
-            );
-            _context.Users.Add(
-                new User
-                {
-                    Id = TestUserId,
-                    Email = "test@test.com",
-                    Username = "testuser",
-                    PasswordHash = "password",
-                    Role = UserRole.User,
                 }
             );
             _context.CartItems.Add(
@@ -172,28 +131,7 @@ namespace backend.Tests.Controllers
         [Fact]
         public async Task CreateCheckoutSession_StripeFailure_RollsBackStock()
         {
-            _context.Categories.Add(new Category { Id = 1, Name = "Category" });
-            _context.Products.Add(
-                new Models.Product
-                {
-                    Id = 1,
-                    Title = "Product",
-                    Price = 10m,
-                    Description = "",
-                    CategoryId = 1,
-                    Stock = 5,
-                }
-            );
-            _context.Users.Add(
-                new User
-                {
-                    Id = TestUserId,
-                    Email = "test@test.com",
-                    Username = "testuser",
-                    PasswordHash = "password",
-                    Role = UserRole.User,
-                }
-            );
+            await SeedProductAndUserAsync();
             _context.CartItems.Add(
                 new CartItem
                 {
@@ -219,30 +157,9 @@ namespace backend.Tests.Controllers
         }
 
         [Fact]
-        public async Task CreateCheckoutSession_ValidCart_ReserveStockAndCreateOrder()
+        public async Task CreateCheckoutSession_ValidCart_ReservesStockAndCreatesOrder()
         {
-            _context.Categories.Add(new Category { Id = 1, Name = "Category" });
-            _context.Products.Add(
-                new Models.Product
-                {
-                    Id = 1,
-                    Title = "Product",
-                    Price = 10m,
-                    Description = "",
-                    CategoryId = 1,
-                    Stock = 5,
-                }
-            );
-            _context.Users.Add(
-                new User
-                {
-                    Id = TestUserId,
-                    Email = "test@test.com",
-                    Username = "testuser",
-                    PasswordHash = "password",
-                    Role = UserRole.User,
-                }
-            );
+            await SeedProductAndUserAsync();
             _context.CartItems.Add(
                 new CartItem
                 {
@@ -277,6 +194,36 @@ namespace backend.Tests.Controllers
             Assert.Equal(session.Url, url);
             Assert.NotNull(order);
             Assert.Equal(session.Id, order.StripeSessionId);
+            Assert.Equal(OrderStatus.Pending, order.Status);
+            Assert.Equal(30m, order.TotalAmount);
+        }
+
+        private async Task SeedProductAndUserAsync(int productStock = 5)
+        {
+            _context.Categories.Add(new Category { Id = 1, Name = "Category" });
+            _context.Products.Add(
+                new Models.Product
+                {
+                    Id = 1,
+                    Title = "Product",
+                    Price = 10m,
+                    Description = "",
+                    CategoryId = 1,
+                    Stock = productStock,
+                }
+            );
+            _context.Users.Add(
+                new User
+                {
+                    Id = TestUserId,
+                    Email = "test@test.com",
+                    Username = "testuser",
+                    PasswordHash = "password",
+                    Role = UserRole.User,
+                }
+            );
+            await _context.SaveChangesAsync();
+            _context.ChangeTracker.Clear();
         }
     }
 }

@@ -2,11 +2,11 @@ name: Frontend CI
 
 on:
   push:
-    branches: 
-        - main
-    paths:
-      - 'frontend/**'
-      - '.github/workflows/frontend.yml'
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
 
 jobs:
   frontend:
@@ -31,5 +31,5 @@ jobs:
       - name: Test
         run: npx vitest run
 
-      - name: Build 
+      - name: Build
         run: npm run build

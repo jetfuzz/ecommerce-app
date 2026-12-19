@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import Spinner from '../../components/Spinner/Spinner';
+import OrderStatusBadge from '../../components/OrderStatusBadge/OrderStatusBadge';
 import { useOrders } from '../../hooks/useOrders';
 import { formatPrice } from '../../utils/formatPrice';
 import { formatDate } from '../../utils/formatDate';
@@ -46,12 +47,7 @@ export default function OrdersPage() {
                   </div>
                   <div>
                     <p className={styles.label}>Status</p>
-                    <p
-                      className={styles.status}
-                      data-status={order.status.toLowerCase()}
-                    >
-                      {order.status}
-                    </p>
+                    <OrderStatusBadge status={order.status} />
                   </div>
                 </div>
 

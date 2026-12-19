@@ -1,19 +1,10 @@
 .dialog {
-  width: min(100% - 2rem, 32rem);
-  padding: var(--space-5);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-card);
-  color: var(--color-text);
-}
-
-.dialog::backdrop {
-  background: rgb(0 0 0 / 0.4);
+  composes: dialog from '../../styles/dialog.module.css';
+  --dialog-width: 34rem;
 }
 
 .title {
-  font-family: var(--font-heading);
-  font-size: var(--text-lg);
+  composes: title from '../../styles/dialog.module.css';
 }
 
 .form {
@@ -30,46 +21,45 @@
 
 .row .field {
   flex: 1;
+  min-width: 0;
 }
 
 .field {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: var(--space-2);
 }
 
 .label {
-  font-family: var(--font-heading);
-  font-size: var(--text-xs);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--color-text-muted);
+  composes: eyebrow from '../../styles/ui.module.css';
 }
 
 .input,
 .textarea {
-  padding: var(--space-2);
-  border: 1px solid var(--color-border);
+  width: 100%;
+  padding: 0.625rem var(--space-3);
+  border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-sm);
-  background: var(--color-bg);
+  background-color: var(--color-bg);
   color: var(--color-text);
   font-size: var(--text-sm);
   font-family: inherit;
+  transition: border-color var(--transition-fast);
 }
 
 .textarea {
+  min-height: 5rem;
   resize: vertical;
 }
 
 .input:focus,
 .textarea:focus {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 1px;
+  border-color: var(--color-primary);
 }
 
 .input:disabled,
 .textarea:disabled {
-  opacity: 0.6;
+  opacity: 0.55;
   cursor: not-allowed;
 }
 
@@ -79,43 +69,24 @@
 }
 
 .actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--space-2);
-  margin-top: var(--space-2);
-}
-
-.cancel,
-.confirm {
-  padding: var(--space-2) var(--space-4);
-  border-radius: var(--radius-sm);
-  font-family: var(--font-heading);
-  font-size: var(--text-xs);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  cursor: pointer;
+  composes: actions from '../../styles/dialog.module.css';
+  --dialog-actions-top: var(--space-2);
 }
 
 .cancel {
-  border: 1px solid var(--color-border);
-  background: transparent;
-  color: var(--color-text);
+  composes: secondary from '../../styles/buttons.module.css';
 }
 
 .confirm {
-  border: 1px solid var(--color-primary);
-  background: var(--color-primary);
-  color: var(--color-primary-text);
+  composes: primary from '../../styles/buttons.module.css';
 }
 
-.cancel:disabled,
-.confirm:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
+@media (max-width: 480px) {
+  .dialog.dialog {
+    padding: var(--space-4);
+  }
 
-.cancel:focus-visible,
-.confirm:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
+  .row {
+    flex-direction: column;
+  }
 }

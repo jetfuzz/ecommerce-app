@@ -35,6 +35,7 @@ export default function ItemCard({ product }: ItemCardProps) {
         </div>
 
         <button
+          type="button"
           className={styles.button}
           disabled={isMutating || product.stock <= 0}
           onClick={() => addToCart(product.id, 1)}

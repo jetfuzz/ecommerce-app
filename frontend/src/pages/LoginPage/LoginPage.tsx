@@ -42,7 +42,9 @@ export default function LoginPage() {
         <h1 className={styles.heading}>Log in</h1>
 
         <div className={styles.field}>
-          <label htmlFor="email">Email</label>
+          <label htmlFor="email" className={styles.label}>
+            Email
+          </label>
           <input
             type="email"
             id="email"
@@ -54,7 +56,9 @@ export default function LoginPage() {
         </div>
 
         <div className={styles.field}>
-          <label htmlFor="password">Password</label>
+          <label htmlFor="password" className={styles.label}>
+            Password
+          </label>
           <input
             type="password"
             id="password"

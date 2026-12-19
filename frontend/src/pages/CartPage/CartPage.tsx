@@ -37,7 +37,7 @@ export default function CartPage() {
   if (cart.items.length === 0)
     return (
       <div className={styles.emptyCart}>
-        <h3>You have no items in your cart.</h3>
+        <h1 className={styles.emptyHeading}>You have no items in your cart.</h1>
         <Link to="/shop" className={styles.shopButton}>
           Shop Now
         </Link>
@@ -58,7 +58,7 @@ export default function CartPage() {
                 />
               </div>
               <div className={styles.itemInfo}>
-                <h4>{item.productTitle}</h4>
+                <h3>{item.productTitle}</h3>
                 <p className={styles.category}>{item.productCategoryName}</p>
               </div>
               <div className={styles.cartActions}>
@@ -96,7 +96,7 @@ export default function CartPage() {
         </div>
 
         <div className={styles.orderSummary}>
-          <h3>Order Summary</h3>
+          <h2 className={styles.summaryTitle}>Order Summary</h2>
           <p className={styles.orderTotal}>
             <span>Estimated total</span>
             <span>{formatPrice(cart.subtotal)}</span>

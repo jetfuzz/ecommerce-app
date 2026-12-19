@@ -89,7 +89,9 @@ export default function RegisterPage() {
         <h1 className={styles.heading}>Create account</h1>
 
         <div className={styles.field}>
-          <label htmlFor="username">Username</label>
+          <label htmlFor="username" className={styles.label}>
+            Username
+          </label>
           <input
             type="text"
             id="username"
@@ -102,7 +104,9 @@ export default function RegisterPage() {
         </div>
 
         <div className={styles.field}>
-          <label htmlFor="email">Email</label>
+          <label htmlFor="email" className={styles.label}>
+            Email
+          </label>
           <input
             type="email"
             id="email"
@@ -115,7 +119,9 @@ export default function RegisterPage() {
         </div>
 
         <div className={styles.field}>
-          <label htmlFor="password">Password</label>
+          <label htmlFor="password" className={styles.label}>
+            Password
+          </label>
           <input
             type="password"
             id="password"
@@ -129,7 +135,9 @@ export default function RegisterPage() {
         </div>
 
         <div className={styles.field}>
-          <label htmlFor="confirmPassword">Confirm Password</label>
+          <label htmlFor="confirmPassword" className={styles.label}>
+            Confirm Password
+          </label>
           <input
             type="password"
             id="confirmPassword"

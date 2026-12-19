@@ -1,0 +1,33 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  margin-top: var(--space-1);
+  padding: 0.1875rem var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-full);
+  font-family: var(--font-heading);
+  font-size: var(--text-2xs);
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: var(--tracking-wider);
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.badge[data-status='paid'],
+.badge[data-status='delivered'] {
+  border-color: var(--color-primary);
+  background-color: var(--color-primary);
+  color: var(--color-primary-text);
+}
+
+.badge[data-status='processing'],
+.badge[data-status='shipped'] {
+  border-color: var(--color-text);
+  color: var(--color-text);
+}
+
+.badge[data-status='cancelled'] {
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}

@@ -1,6 +1,7 @@
 import { Link, useNavigate, useParams } from 'react-router';
 import { useOrder } from '../../hooks/useOrder';
 import Spinner from '../../components/Spinner/Spinner';
+import OrderStatusBadge from '../../components/OrderStatusBadge/OrderStatusBadge';
 import { ArrowLeft } from 'lucide-react';
 import { formatPrice } from '../../utils/formatPrice';
 import { formatDate } from '../../utils/formatDate';
@@ -47,9 +48,7 @@ export default function OrderDetailsPage() {
         </div>
         <div>
           <p className={styles.label}>Status</p>
-          <p className={styles.status} data-status={order.status.toLowerCase()}>
-            {order.status}
-          </p>
+          <OrderStatusBadge status={order.status} />
         </div>
       </div>
 

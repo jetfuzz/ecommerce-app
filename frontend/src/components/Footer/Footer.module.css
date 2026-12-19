@@ -5,12 +5,12 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: var(--space-3) var(--space-5);
-  padding: var(--space-5) var(--space-3);
+  padding-block: var(--space-5);
+  margin-top: auto;
   font-family: var(--font-heading);
   font-size: var(--text-xs);
-  letter-spacing: 0.1em;
+  letter-spacing: var(--tracking-wider);
   text-transform: uppercase;
-  margin-top: auto;
 }
 
 .footer::before {
@@ -24,7 +24,7 @@
 .logo {
   font-size: var(--text-base);
   font-weight: 600;
-  letter-spacing: 0.14em;
+  letter-spacing: var(--tracking-logo);
 }
 
 .meta {
@@ -40,12 +40,6 @@
 
 .meta a:hover {
   color: var(--color-text);
-}
-
-.logo:focus-visible,
-.meta a:focus-visible {
-  outline: 1px solid var(--color-primary);
-  outline-offset: 2px;
 }
 
 @media (max-width: 480px) {

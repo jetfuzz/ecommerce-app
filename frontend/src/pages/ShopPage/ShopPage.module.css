@@ -1,24 +1,19 @@
 .shopPage {
-  padding: var(--space-3) var(--space-5);
+  composes: page from '../../styles/ui.module.css';
 }
 
 .shopTitle {
-  font-size: var(--text-xl);
-  font-weight: 500;
-  letter-spacing: -0.02em;
-  color: var(--color-text);
-  margin-top: var(--space-3);
-  padding: var(--space-3);
+  composes: pageTitle from '../../styles/ui.module.css';
+  margin-bottom: var(--space-4);
 }
 
 .categoryFilter {
-  position: relative;
   border: none;
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-2);
-  overflow-x: auto;
   min-width: 0;
-  padding-inline: var(--space-3);
+  padding: 0;
 }
 
 .categoryFilter input,
@@ -36,13 +31,12 @@
 
 .categoryFilter label {
   padding: var(--space-2) var(--space-4);
-  background-color: var(--color-bg);
+  background-color: var(--color-card);
   border-radius: var(--radius-sm);
-  border: 1px solid var(--color-border);
-  font-family: var(--font-heading);
-  font-size: var(--text-xs);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  border: 1px solid var(--color-border-strong);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--color-text-muted);
   flex-shrink: 0;
   white-space: nowrap;
   transition:
@@ -54,6 +48,7 @@
 .categoryFilter label:hover {
   cursor: pointer;
   border-color: var(--color-text);
+  color: var(--color-text);
 }
 
 .categoryFilter label:has(input[type='checkbox']:checked) {
@@ -63,7 +58,7 @@
 }
 
 .categoryFilter label:has(input[type='checkbox']:focus-visible) {
-  outline: 1px solid var(--color-primary);
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 
@@ -73,7 +68,8 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  padding: var(--space-4) var(--space-3) var(--space-2);
+  margin-top: var(--space-4);
+  padding-bottom: var(--space-3);
   border-bottom: 1px solid var(--color-border);
 }
 
@@ -96,18 +92,21 @@
   display: inline-flex;
   align-items: center;
   padding: var(--space-1) var(--space-2);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-sm);
   background-color: var(--color-card);
   color: var(--color-text);
   font-size: var(--text-xs);
-  letter-spacing: 0.04em;
+  font-weight: 500;
   cursor: pointer;
-  transition: border-color var(--transition-fast);
+  transition:
+    border-color var(--transition-fast),
+    color var(--transition-fast);
 }
 
 .filterChip:hover {
-  border-color: var(--color-text);
+  border-color: var(--color-danger);
+  color: var(--color-danger);
 }
 
 .sortControl {
@@ -116,32 +115,35 @@
   gap: var(--space-2);
   font-family: var(--font-heading);
   font-size: var(--text-xs);
-  letter-spacing: 0.08em;
+  font-weight: 500;
+  letter-spacing: var(--tracking-wider);
   text-transform: uppercase;
   color: var(--color-text-muted);
 }
 
 .sortControl select {
   padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-sm);
-  background-color: var(--color-bg);
+  background-color: var(--color-card);
   color: var(--color-text);
+  font-family: var(--font-sans);
   font-size: var(--text-sm);
+  font-weight: 400;
   text-transform: none;
   letter-spacing: normal;
+  cursor: pointer;
 }
 
-.sortControl select:focus {
-  outline: none;
-  border-color: var(--color-primary);
+.sortControl select:hover {
+  border-color: var(--color-text);
 }
 
 .shopItems {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
-  gap: var(--space-4);
-  padding: var(--space-4) var(--space-3) var(--space-7);
+  gap: var(--space-5) var(--space-4);
+  padding-block: var(--space-5) var(--space-7);
 }
 
 .noResults {
@@ -149,4 +151,10 @@
   padding: var(--space-6) 0;
   text-align: center;
   color: var(--color-text-muted);
+}
+
+@media (max-width: 480px) {
+  .shopItems {
+    grid-template-columns: repeat(auto-fill, minmax(min(160px, 100%), 1fr));
+  }
 }

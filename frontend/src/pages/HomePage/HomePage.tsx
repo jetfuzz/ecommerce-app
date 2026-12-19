@@ -40,7 +40,7 @@ export default function HomePage() {
       </section>
 
       <section>
-        <h3 className={styles.sectionTitle}>Featured Products</h3>
+        <h2 className={styles.sectionTitle}>Featured Products</h2>
         <div className={styles.products}>
           {products.slice(0, 5).map((p) => (
             <ItemCard key={p.id} product={p} />

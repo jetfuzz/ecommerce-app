@@ -24,15 +24,29 @@ namespace backend.Services
 
         public async Task MarkOrderPaidAsync(string sessionId)
         {
-            var order = await _context.Orders.FirstOrDefaultAsync(o =>
-                o.StripeSessionId == sessionId
-            );
-            if (order != null && order.Status == OrderStatus.Pending)
+            var order = await _context
+                .Orders.AsNoTracking()
+                .FirstOrDefaultAsync(o => o.StripeSessionId == sessionId);
+
+            if (order is null)
+                return;
+
+            await using var transaction = await _context.Database.BeginTransactionAsync();
+
+            var rows = await _context
+                .Orders.Where(o =>
+                    o.StripeSessionId == sessionId && o.Status == OrderStatus.Pending
+                )
+                .ExecuteUpdateAsync(s => s.SetProperty(o => o.Status, OrderStatus.Paid));
+
+            if (rows == 0)
             {
-                order.Status = OrderStatus.Paid;
-                await _cartService.ClearCartAsync(order.UserId);
-                await _context.SaveChangesAsync();
+                await transaction.RollbackAsync();
+                return;
             }
+
+            await _cartService.ClearCartAsync(order.UserId);
+            await transaction.CommitAsync();
         }
 
         public async Task CancelExpiredOrderAsync(string sessionId)
@@ -44,13 +58,13 @@ namespace backend.Services
             {
                 await using var transaction = await _context.Database.BeginTransactionAsync();
 
-                int rowsAffected = await _context
+                int rows = await _context
                     .Orders.Where(o =>
                         o.StripeSessionId == sessionId && o.Status == OrderStatus.Pending
                     )
                     .ExecuteUpdateAsync(s => s.SetProperty(o => o.Status, OrderStatus.Cancelled));
 
-                if (rowsAffected == 0)
+                if (rows == 0)
                 {
                     await transaction.RollbackAsync();
                     return;

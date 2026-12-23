@@ -15,6 +15,13 @@ namespace backend.Services
             _cartService = cartService;
         }
 
+        private static readonly Dictionary<OrderStatus, OrderStatus> AllowedTransitions = new()
+        {
+            [OrderStatus.Paid] = OrderStatus.Processing,
+            [OrderStatus.Processing] = OrderStatus.Shipped,
+            [OrderStatus.Shipped] = OrderStatus.Delivered,
+        };
+
         public async Task MarkOrderPaidAsync(string sessionId)
         {
             var order = await _context.Orders.FirstOrDefaultAsync(o =>
@@ -60,6 +67,27 @@ namespace backend.Services
 
                 await transaction.CommitAsync();
             }
+        }
+
+        public async Task<UpdateStatusResult> UpdateStatusAsync(int orderId, OrderStatus newStatus)
+        {
+            var order = await _context
+                .Orders.AsNoTracking()
+                .FirstOrDefaultAsync(o => o.Id == orderId);
+            if (order is null)
+                return UpdateStatusResult.NotFound;
+
+            if (
+                !AllowedTransitions.TryGetValue(order.Status, out var allowedStatus)
+                || allowedStatus != newStatus
+            )
+                return UpdateStatusResult.InvalidTransition;
+
+            var rows = await _context
+                .Orders.Where(o => o.Id == orderId && o.Status == order.Status)
+                .ExecuteUpdateAsync(s => s.SetProperty(o => o.Status, newStatus));
+
+            return rows == 0 ? UpdateStatusResult.Conflict : UpdateStatusResult.Updated;
         }
     }
 }

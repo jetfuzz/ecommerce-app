@@ -134,6 +134,61 @@ namespace backend.Tests.Services
             );
         }
 
+        [Theory]
+        [InlineData(OrderStatus.Paid, OrderStatus.Processing)]
+        [InlineData(OrderStatus.Processing, OrderStatus.Shipped)]
+        [InlineData(OrderStatus.Shipped, OrderStatus.Delivered)]
+        public async Task UpdateStatusAsync_ValidTransitions_Succeeds(
+            OrderStatus initialStatus,
+            OrderStatus newStatus
+        )
+        {
+            await SeedPendingOrderAsync();
+            var order = await _context.Orders.FirstAsync(o => o.UserId == TestUserId);
+            order.Status = initialStatus;
+            await _context.SaveChangesAsync();
+
+            var result = await _orderService.UpdateStatusAsync(order.Id, newStatus);
+            Assert.Equal(UpdateStatusResult.Updated, result);
+            var updatedOrder = await _context
+                .Orders.AsNoTracking()
+                .FirstOrDefaultAsync(o => o.UserId == TestUserId);
+            Assert.NotNull(updatedOrder);
+            Assert.Equal(newStatus, updatedOrder.Status);
+        }
+
+        [Theory]
+        [InlineData(OrderStatus.Paid, OrderStatus.Shipped)] // skipping ahead
+        [InlineData(OrderStatus.Processing, OrderStatus.Paid)] // going back
+        [InlineData(OrderStatus.Pending, OrderStatus.Paid)] // only webhook should mark paid
+        [InlineData(OrderStatus.Cancelled, OrderStatus.Processing)] // revives a cancelled order
+        public async Task UpdateStatusAsync_InvalidTransitions_Fails(
+            OrderStatus initialStatus,
+            OrderStatus newStatus
+        )
+        {
+            await SeedPendingOrderAsync();
+            var order = await _context.Orders.FirstAsync(o => o.UserId == TestUserId);
+            order.Status = initialStatus;
+            await _context.SaveChangesAsync();
+
+            var result = await _orderService.UpdateStatusAsync(order.Id, newStatus);
+            Assert.Equal(UpdateStatusResult.InvalidTransition, result);
+
+            var updatedOrder = await _context
+                .Orders.AsNoTracking()
+                .FirstOrDefaultAsync(o => o.UserId == TestUserId);
+            Assert.NotNull(updatedOrder);
+            Assert.Equal(initialStatus, updatedOrder.Status);
+        }
+
+        [Fact]
+        public async Task UpdateStatusAsync_UnknownOrderId_ReturnsNotFound()
+        {
+            var result = await _orderService.UpdateStatusAsync(999, OrderStatus.Paid);
+            Assert.Equal(UpdateStatusResult.NotFound, result);
+        }
+
         private async Task SeedPendingOrderAsync()
         {
             _context.Categories.Add(new Category { Id = 1, Name = "Category" });
